@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SingleSpot - Mobile Sender</title>
+    <style>
+:root {
+    --bg-color: #121212;
+    --card-bg: #1e1e1e;
+    --text-main: #ffffff;
+    --text-dim: #a0a0a0;
+    --accent: #00e676;
+    --status-off: #ff5252;
+    --status-on: #00e676;
+    --border: #333333;
+}
+
+body {
+    margin: 0;
+    padding: 0;
+    background-color: var(--bg-color);
+    color: var(--text-main);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    display: flex;
+    justify-content: center;
+    height: 100vh;
+    overflow: hidden;
+}
+
+.container {
+    width: 100%;
+    max-width: 500px;
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+}
+
+header {
+    margin-bottom: 1.5rem;
+    display: flex;
+    justify-content: flex-end;
+}
+
+.status-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.85rem;
+    color: var(--text-dim);
+    background: var(--card-bg);
+    padding: 4px 12px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+}
+
+.dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: var(--status-off);
+    transition: background-color 0.3s ease;
+}
+
+.dot.connected {
+    background-color: var(--status-on);
+    box-shadow: 0 0 8px var(--status-on);
+}
+
+.screen {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+.hidden {
+    display: none !important;
+}
+
+.screen-header {
+    text-align: center;
+    margin-bottom: 3rem;
+}
+
+.screen-header h1 {
+    font-size: 2.5rem;
+    margin: 0 0 0.5rem 0;
+}
+
+.screen-header p {
+    color: var(--text-dim);
+    font-size: 1rem;
+}
+
+.join-options {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    align-items: center;
+}
+
+.option-btn {
+    width: 100%;
+    max-width: 300px;
+    background: var(--card-bg);
+    color: var(--text-main);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.2rem;
+    font-size: 1.1rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    transition: border-color 0.2s ease;
+}
+
+.option-btn:active {
+    border-color: var(--accent);
+    transform: scale(0.98);
+}
+
+.divider {
+    color: var(--text-dim);
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+}
+
+.manual-join {
+    display: flex;
+    gap: 8px;
+    width: 100%;
+    max-width: 300px;
+}
+
+.manual-join input {
+    flex: 1;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    color: var(--text-main);
+    font-size: 1.2rem;
+    padding: 0.8rem;
+    text-align: center;
+    outline: none;
+    text-transform: uppercase;
+}
+
+.manual-join input:focus {
+    border-color: var(--accent);
+}
+
+.join-btn {
+    background: var(--accent);
+    color: #000;
+    border: none;
+    border-radius: 12px;
+    padding: 0 1.5rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.error-msg {
+    margin-top: 2rem;
+    color: var(--status-off);
+    text-align: center;
+    font-size: 0.9rem;
+    background: rgba(255, 82, 82, 0.1);
+    padding: 10px;
+    border-radius: 8px;
+}
+
+.scanner-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: black;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.video-container {
+    position: relative;
+    width: 100%;
+    max-width: 400px;
+    aspect-ratio: 1/1;
+    overflow: hidden;
+    border-radius: 20px;
+}
+
+#video-feed {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.scan-region {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 250px;
+    height: 250px;
+    border: 2px solid var(--accent);
+    box-shadow: 0 0 0 1000px rgba(0,0,0,0.5);
+    border-radius: 20px;
+    pointer-events: none;
+}
+
+.close-btn {
+    margin-top: 2rem;
+    background: rgba(255,255,255,0.2);
+    color: white;
+    border: none;
+    border-radius: 20px;
+    padding: 12px 24px;
+    font-size: 1rem;
+    cursor: pointer;
+}
+
+main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+.input-group {
+    position: relative;
+    flex: 1;
+    display: flex;
+}
+
+textarea {
+    width: 100%;
+    height: 100%;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    color: var(--text-main);
+    font-size: 1.2rem;
+    padding: 1.5rem;
+    resize: none;
+    box-sizing: border-box;
+    outline: none;
+    transition: border-color 0.2s ease;
+}
+
+textarea:focus {
+    border-color: var(--accent);
+}
+
+.send-confirmation {
+    position: absolute;
+    top: 1rem;
+    right: 1rem;
+    background: var(--accent);
+    color: #000;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 0.75rem;
+    font-weight: bold;
+    opacity: 0;
+    transition: all 0.2s ease;
+    pointer-events: none;
+}
+
+.send-confirmation.show {
+    opacity: 1;
+    transform: translateY(-5px);
+}
+
+.send-button {
+    background: var(--accent);
+    color: #000;
+    border: none;
+    border-radius: 16px;
+    padding: 1.2rem;
+    font-size: 1.4rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    transition: transform 0.1s active, opacity 0.2s ease;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.send-button:active {
+    transform: scale(0.98);
+    opacity: 0.9;
+}
+
+.icon {
+    font-size: 1.6rem;
+}
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="status-bar">
+                <div id="status-dot" class="dot"></div>
+                <span id="status-text">Connecting...</span>
+            </div>
+        </header>
+
+        <div id="join-screen" class="screen">
+            <div class="screen-header">
+                <h1>SingleSpot</h1>
+                <p>Connect to your PC to start sending</p>
+            </div>
+
+            <div class="join-options">
+                <button id="btn-scan" class="option-btn">
+                    <span class="icon">📷</span>
+                    <span>Scan QR Code</span>
+                </button>
+                <div class="divider">OR</div>
+                <div class="manual-join">
+                    <input type="text" id="manual-code" maxlength="6" placeholder="Enter 6-char code" spellcheck="false">
+                    <button id="btn-join-manual" class="join-btn">Join</button>
+                </div>
+            </div>
+
+            <div id="scanner-overlay" class="scanner-overlay hidden">
+                <div class="video-container">
+                    <video id="video-feed"></video>
+                    <div class="scan-region"></div>
+                </div>
+                <button id="btn-close-scanner" class="close-btn">Cancel</button>
+            </div>
+
+            <div id="join-error" class="error-msg hidden">Invalid or expired code, please try again</div>
+        </div>
+
+        <div id="sender-screen" class="screen hidden">
+            <main>
+                <div class="input-group">
+                    <textarea id="message-input" placeholder="Type something to send to PC..." spellcheck="false"></textarea>
+                    <div id="send-confirmation" class="send-confirmation">Sent!</div>
+                </div>
+
+                <button id="send-btn" class="send-button">
+                    <span>Send to PC</span>
+                    <span class="icon">→</span>
+                </button>
+            </main>
+        </div>
+    </div>
+    <script src="jsqr.js"></script>
+    <script>
+const statusDot = document.getElementById('status-dot');
+const statusText = document.getElementById('status-text');
+const joinScreen = document.getElementById('join-screen');
+const senderScreen = document.getElementById('sender-screen');
+const manualCodeInput = document.getElementById('manual-code');
+const joinError = document.getElementById('join-error');
+const btnScan = document.getElementById('btn-scan');
+const btnJoinManual = document.getElementById('btn-join-manual');
+const scannerOverlay = document.getElementById('scanner-overlay');
+const btnCloseScanner = document.getElementById('btn-close-scanner');
+const videoFeed = document.getElementById('video-feed');
+const messageInput = document.getElementById('message-input');
+const sendBtn = document.getElementById('send-btn');
+const sendConfirmation = document.getElementById('send-confirmation');
+
+let socket;
+let reconnectTimeout = null;
+let scanning = false;
+let stream = null;
+
+function connect() {
+    const protocol = window.location.protocol === 'https:' ? 'wss://' : 'ws://';
+    const host = window.location.host;
+    socket = new WebSocket(`${protocol}${host}`);
+
+    socket.onopen = () => {
+        console.log('Connected to server');
+        statusDot.classList.add('connected');
+        statusText.textContent = 'Connected';
+    };
+
+    socket.onmessage = (event) => {
+        try {
+            const data = JSON.parse(event.data);
+            if (data.type === 'joined') {
+                toggleView('sender');
+            } else if (data.type === 'error') {
+                showError(data.message);
+            }
+        } catch (e) {
+            console.error('Failed to parse message:', event.data);
+        }
+    };
+
+    socket.onclose = () => {
+        console.log('Disconnected from server');
+        statusDot.classList.remove('connected');
+        statusText.textContent = 'Disconnected. Retrying...';
+        if (!joinScreen.classList.contains('hidden')) {
+        } else {
+            toggleView('join');
+        }
+        clearTimeout(reconnectTimeout);
+        reconnectTimeout = setTimeout(connect, 3000);
+    };
+
+    socket.onerror = (error) => {
+        console.error('WebSocket error:', error);
+        socket.close();
+    };
+}
+
+function toggleView(view) {
+    if (view === 'sender') {
+        joinScreen.classList.add('hidden');
+        senderScreen.classList.remove('hidden');
+    } else {
+        joinScreen.classList.remove('hidden');
+        senderScreen.classList.add('hidden');
+    }
+}
+
+function showError(msg) {
+    joinError.textContent = msg;
+    joinError.classList.remove('hidden');
+    setTimeout(() => {
+        joinError.classList.add('hidden');
+    }, 4000);
+}
+
+function joinRoom(code) {
+    if (!code) return;
+    if (socket && socket.readyState === 1) {
+        socket.send(JSON.stringify({
+            type: 'join',
+            code: code.toUpperCase()
+        }));
+    } else {
+        alert('Not connected to server. Please wait...');
+    }
+}
+
+async function startScanner() {
+    try {
+        stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: 'environment' }
+        });
+        videoFeed.srcObject = stream;
+        videoFeed.setAttribute('playsinline', true);
+        videoFeed.play();
+        scannerOverlay.classList.remove('hidden');
+        scanning = true;
+        requestAnimationFrame(tick);
+    } catch (err) {
+        console.error('Camera access denied or unavailable:', err);
+        showError('Camera access denied. Please enter code manually.');
+    }
+}
+
+function stopScanner() {
+    scanning = false;
+    if (stream) {
+        stream.getTracks().forEach(track => track.stop());
+    }
+    scannerOverlay.classList.add('hidden');
+}
+
+function tick() {
+    if (!scanning) return;
+    if (videoFeed.readyState === videoFeed.HAVE_ENOUGH_DATA) {
+        const canvas = document.createElement('canvas');
+        canvas.width = videoFeed.videoWidth;
+        canvas.height = videoFeed.videoHeight;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(videoFeed, 0, 0, canvas.width, canvas.height);
+        const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const code = jsQR(imageData.data, imageData.width, imageData.height);
+        if (code) {
+            console.log('QR Code detected:', code.data);
+            joinRoom(code.data);
+            stopScanner();
+            return;
+        }
+    }
+    requestAnimationFrame(tick);
+}
+
+function sendMessage() {
+    const text = messageInput.value.trim();
+    if (!text) return;
+    if (socket && socket.readyState === 1) {
+        socket.send(JSON.stringify({
+            type: 'text',
+            text: text
+        }));
+        messageInput.value = '';
+        showConfirmation();
+    }
+}
+
+function showConfirmation() {
+    sendConfirmation.classList.add('show');
+    setTimeout(() => {
+        sendConfirmation.classList.remove('show');
+    }, 1500);
+}
+
+btnScan.addEventListener('click', startScanner);
+btnCloseScanner.addEventListener('click', stopScanner);
+btnJoinManual.addEventListener('click', () => joinRoom(manualCodeInput.value));
+messageInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+    }
+});
+sendBtn.addEventListener('click', sendMessage);
+connect();
+    </script>
+</body>
+</html>
